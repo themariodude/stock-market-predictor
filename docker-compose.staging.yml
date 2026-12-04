@@ -28,6 +28,7 @@ services:
       DEMO_INVESTOR_EMAIL: ${DEMO_INVESTOR_EMAIL:?DEMO_INVESTOR_EMAIL is required}
       DEMO_INVESTOR_PASSWORD_HASH: ${DEMO_INVESTOR_PASSWORD_HASH:?DEMO_INVESTOR_PASSWORD_HASH is required}
       FRED_API_KEY: ${FRED_API_KEY:-}
+      MARKET_DATA_REFRESH_INTERVAL_SECONDS: ${MARKET_DATA_REFRESH_INTERVAL_SECONDS:-86400}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       CORS_ORIGINS: ${CORS_ORIGINS}
     depends_on:
@@ -62,12 +63,28 @@ services:
 
   frontend:
     image: ${FRONTEND_IMAGE:-ghcr.io/${GHCR_OWNER}/stock-market-predictor-frontend:${IMAGE_TAG}}
-    ports:
-      - "80:80"
+    expose:
+      - "80"
     depends_on:
       backend:
         condition: service_healthy
     restart: unless-stopped
 
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+    restart: unless-stopped
+
 volumes:
   postgres_staging_data:
+  caddy_data:
+  caddy_config:
